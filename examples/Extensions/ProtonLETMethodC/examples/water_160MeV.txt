@@ -1,0 +1,46 @@
+# DLET and TLET with method C. 160 MeV proton pencil beam in water, 1 mm depth bins, all protons.
+
+s:Ge/World/Material = "Vacuum"
+d:Ge/World/HLX      = 30. cm
+d:Ge/World/HLY      = 30. cm
+d:Ge/World/HLZ      = 30. cm
+
+s:Ge/Phantom/Parent   = "World"
+s:Ge/Phantom/Type     = "TsBox"
+s:Ge/Phantom/Material = "G4_WATER"
+d:Ge/Phantom/HLX      = 10. cm
+d:Ge/Phantom/HLY      = 10. cm
+d:Ge/Phantom/HLZ      = 10. cm
+d:Ge/Phantom/TransZ   = 10. cm
+i:Ge/Phantom/ZBins    = 200
+
+s:Ge/BeamPosition/Parent = "World"
+s:Ge/BeamPosition/Type   = "Group"
+d:Ge/BeamPosition/TransZ = -1. mm
+d:Ge/BeamPosition/RotX   = 0. deg
+
+s:So/Pencil/Type                     = "Beam"
+s:So/Pencil/Component                = "BeamPosition"
+s:So/Pencil/BeamParticle             = "proton"
+d:So/Pencil/BeamEnergy               = 160. MeV
+u:So/Pencil/BeamEnergySpread         = 0.
+s:So/Pencil/BeamPositionDistribution = "None"
+s:So/Pencil/BeamAngularDistribution  = "None"
+i:So/Pencil/NumberOfHistoriesInRun   = 10000
+
+s:Sc/DLET/Quantity   = "ProtonLETMethodC"
+s:Sc/DLET/Component  = "Phantom"
+s:Sc/DLET/WeightBy   = "dose"
+s:Sc/DLET/OutputType = "csv"
+s:Sc/DLET/OutputFile = "DLET"
+s:Sc/DLET/IfOutputFileAlreadyExists = "Overwrite"
+
+s:Sc/TLET/Quantity   = "ProtonLETMethodC"
+s:Sc/TLET/Component  = "Phantom"
+s:Sc/TLET/WeightBy   = "fluence"
+s:Sc/TLET/OutputType = "csv"
+s:Sc/TLET/OutputFile = "TLET"
+s:Sc/TLET/IfOutputFileAlreadyExists = "Overwrite"
+
+i:Ts/NumberOfThreads = 0
+b:Ts/PauseBeforeQuit = "False"
