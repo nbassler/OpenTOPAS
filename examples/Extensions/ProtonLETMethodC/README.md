@@ -4,7 +4,7 @@ Draft, not released. Known limitations: [TODO.md](TODO.md).
 
 | Quantity | Scores |
 |---|---|
-| `ProtonLETMethodC` | dose-averaged and fluence-averaged proton LET |
+| `ProtonLETMethodC` | dose-averaged and fluence-averaged LET, for protons and, if you ask for it, heavier ions |
 | `Qeff` | dose-averaged and fluence-averaged Qeff = (z_eff/β)², for protons and, if you ask for it, heavier ions |
 
 Both use the same steps and the same weights, so you can compare them directly. A scorer for dirty dose is planned.
@@ -31,7 +31,7 @@ Works with unmodified OpenTOPAS. Add `scorers/` when you configure the build:
 |---|---|---|
 | `s:Sc/.../WeightBy` | `"dose"` (DLET, DQeff), `"fluence"` or `"track"` (TLET, TQeff) | `"dose"` |
 | `b:Sc/.../IntegrateTrackEnd` | `"True"`, `"False"`: integrate over the long steps in which a proton stops. Leave it on, see "Stopping protons" | `"True"` |
-| `b:Sc/.../IncludeIons` | `"True"`, `"False"`: also score deuterons and all heavier ions, only for `Qeff` | `"False"` |
+| `b:Sc/.../IncludeIons` | `"True"`, `"False"`: also score deuterons and all heavier ions | `"False"` |
 
 Filters, parallel worlds, energy and time bins, and output after every run (also cumulative) work. Of the `Report` values, only `Sum` gives the LET or Qeff, see [TODO.md](TODO.md). The options that belong to `ProtonLET` only (`UsePreStepLookup`, `MaxScoredLET`, `NeglectSecondariesBelowDensity`, `UseFluenceWeightedBelowDensity`) stop the run with an error.
 
@@ -50,7 +50,21 @@ For every step of a proton (and of an ion with `IncludeIons`):
 
 The unit of the LET is MeV/mm/(g/cm3), which equals keV/um at a density of 1 g/cm3. It is the LET in the material of the voxel, not in water.
 
-All protons are scored, primary and secondary. For primary protons only, add `s:Sc/DLET/OnlyIncludeParticlesOfGeneration = "Primary"`. Other ions are not scored, unless you set `IncludeIons` for `Qeff`.
+All protons are scored, primary and secondary. For primary protons only, add `s:Sc/DLET/OnlyIncludeParticlesOfGeneration = "Primary"`. Deuterons and heavier ions are not scored, unless you set `IncludeIons = "True"`.
+
+With `IncludeIons`, the stopping power of an ion is that of Geant4 as well. The scorer tabulates it, relative to a proton of the same speed, when the first ion of a kind appears, for all materials of the geometry. It does not ask `G4EmCalculator` during a track, because for ions that would change the simulation.
+
+Ions raise the dose-averaged LET a lot, although they give little dose. For 160 MeV protons in water, with the default physics of TOPAS:
+
+| DLET in keV/um at a depth of | 1 cm | 10 cm | Bragg peak |
+|---|---|---|---|
+| Primary protons | 0.55 | 0.77 | 6.7 |
+| All protons (default) | 0.82 | 1.17 | 6.8 |
+| All protons and ions (`IncludeIons`) | about 5 | about 5 | 7.5 |
+
+The last row depends on the nuclear models. The fluence average hardly changes (0.53, 0.55 and 0.56 keV/um at 1 cm). Always state which particles you scored.
+
+Do not use `IncludeIons` with the physics list `g4em-standard_WVI`: for the ion model of that list (ATIMA), the stopping powers from `G4EmCalculator` are about 9% lower than those in the simulation.
 
 ## Qeff
 
@@ -100,7 +114,7 @@ With OpenTOPAS 4.3 and Geant4 11.3.2. Unless stated: 160 MeV protons in water, e
 
 Both scorers:
 
-- **The simulation itself does not change:** with one thread and the same seed, the dose is bit-identical with and without the scorers, also with `IncludeIons` (default physics; water, plexiglass, and layers of water, bone, lung and plexiglass).
+- **The simulation itself does not change:** with one thread and the same seed, the dose is bit-identical with and without the scorers, also with `IncludeIons` (default physics; water, plexiglass, and layers of water, bone, lung and plexiglass; `ProtonLETMethodC` also with a carbon beam in water).
 
 LET:
 
@@ -108,6 +122,9 @@ LET:
 - **OpenShieldHIT:** DLET agrees within 1% from the entrance to the distal edge. With `IntegrateTrackEnd = "False"`, it is 3 to 6% lower from the Bragg peak on.
 - **Parallel world:** identical to the same grid in the mass world (all protons, with nuclear interactions).
 - **Water, lung, bone and air:** TLET agrees with energy loss divided by path length within 0.2% (1% in air).
+- **Ions that stop completely** (`IncludeIons`): for deuterons, helium-3, helium-4, lithium-7, carbon-12 and oxygen-16 in water, DLET agrees with the average of the Geant4 stopping power over the energy within 0.01%, TLET within 0.2%.
+- **Helium and carbon beams** (`IncludeIons`; water, bone and plexiglass): from the entrance to the Bragg peak, TLET agrees with energy loss divided by path length within 0.2% on average, and within 1% in every 1 mm bin.
+- **Parallel world with `IncludeIons`:** identical to the same grid in the mass world.
 - **Speed:** about 20% more CPU time than the built-in default with one DLET scorer, about the same as `UsePreStepLookup`.
 
 Qeff:
@@ -124,6 +141,7 @@ Not tested yet: see [TODO.md](TODO.md).
 
 First draft: commit 58652e5, 2026-12-28. Results without energy or time bins, cumulative output or statistical weights have not changed.
 
+- **New option:** `IncludeIons`, for both scorers. The default is still all protons, and the results without the option have not changed.
 - **New scorer:** `Qeff`. The sub-scorer `ProtonLETMethodC_Denominator` is now called `StepAverage_Denominator`.
 - **Renamed:** `IntegrateOverStep` is now `IntegrateTrackEnd`. The old name stops the run with an error.
 - **Energy and time bins** (`EBins`, `TimeBins`): most bins contained the undivided sum instead of the LET.

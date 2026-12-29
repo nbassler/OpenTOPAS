@@ -40,32 +40,52 @@
 // Not in the paper: Geant4 stops a proton in one long last step, after a few other long ones. There, the LET at the mean
 // energy is not the average LET. By default, the LET is therefore averaged over the energies within these steps.
 // IntegrateTrackEnd = "False" gives the method as published.
+//
+// Also not in the paper: with IncludeIons = "True", deuterons and all heavier ions are scored as well.
 
 #include "ScoreProtonLETMethodC.hh"
 
-#include "TsParameterManager.hh"
+#include "IonStoppingPowerRatio.hh"
 
 #include "G4EmCalculator.hh"
 #include "G4Material.hh"
 #include "G4ParticleDefinition.hh"
+#include "G4Proton.hh"
 
 ScoreProtonLETMethodC::ScoreProtonLETMethodC(TsParameterManager* pM, TsMaterialManager* mM, TsGeometryManager* gM, TsScoringManager* scM, TsExtensionManager* eM,
 											 G4String scorerName, G4String quantity, G4String outFileName, G4bool isSubScorer)
-: VScoreStepAverage(pM, mM, gM, scM, eM, scorerName, quantity, outFileName, isSubScorer), fEmCalculator(new G4EmCalculator())
+: VScoreStepAverage(pM, mM, gM, scM, eM, scorerName, quantity, outFileName, isSubScorer), fEmCalculator(new G4EmCalculator()), fIonRatio(nullptr)
 {
 	SetUnit("MeV/mm/(g/cm3)");
 
-	if (fIncludeIons) {
-		G4cerr << "Topas is exiting due to a serious error in scoring setup." << G4endl;
-		G4cerr << GetFullParmName("IncludeIons") << " is an option of Qeff. ProtonLETMethodC scores protons only." << G4endl;
-		fPm->AbortSession(1);
-	}
+	if (fIncludeIons)
+		fIonRatio = new IonStoppingPowerRatio();
 }
 
 
 ScoreProtonLETMethodC::~ScoreProtonLETMethodC()
 {
+	delete fIonRatio;
 	delete fEmCalculator;
+}
+
+
+void ScoreProtonLETMethodC::UserHookForBeginOfTrack(const G4Track* aTrack)
+{
+	if (fIonRatio)
+		fIonRatio->Prepare(aTrack);
+}
+
+
+G4double ScoreProtonLETMethodC::GetStoppingPower(G4double energy, const G4ParticleDefinition* particle, const G4Material* material) const
+{
+	const G4ParticleDefinition* proton = G4Proton::Definition();
+	if (particle == proton)
+		return fEmCalculator->ComputeElectronicDEDX(energy, proton, material);
+
+	// Never ask G4EmCalculator for ions here, see IonStoppingPowerRatio.hh
+	G4double protonEnergy = energy * proton->GetPDGMass() / particle->GetPDGMass();
+	return fIonRatio->GetRatio(protonEnergy, particle, material) * fEmCalculator->ComputeElectronicDEDX(protonEnergy, proton, material);
 }
 
 
@@ -75,7 +95,7 @@ G4double ScoreProtonLETMethodC::GetStepAverage(G4double preEnergy, G4double post
 	G4double halfWidth = 0.5 * (preEnergy - postEnergy);
 
 	if (!NeedsIntegration(preEnergy, postEnergy))
-		return fEmCalculator->ComputeElectronicDEDX(meanEnergy, particle, material) / material->GetDensity();
+		return GetStoppingPower(meanEnergy, particle, material) / material->GetDensity();
 
 	// Dose average: mean of S over energy. Fluence average: energy loss / path length = 1 / (mean of 1/S over energy).
 	// TODO: replace this by the exact solution, as planned for OpenShieldHIT (docs/physics/let-averaging.md there).
@@ -84,7 +104,7 @@ G4double ScoreProtonLETMethodC::GetStepAverage(G4double preEnergy, G4double post
 	G4double sum = 0.;
 	for (G4int i = 0; i < 4; i++) {
 		for (G4double sign : {-1., 1.}) {
-			G4double dEdx = fEmCalculator->ComputeElectronicDEDX(meanEnergy + sign*fNode[i]*halfWidth, particle, material);
+			G4double dEdx = GetStoppingPower(meanEnergy + sign*fNode[i]*halfWidth, particle, material);
 			sum += 0.5 * fNodeWeight[i] * (fDoseWeighted ? dEdx : 1./dEdx);
 		}
 	}

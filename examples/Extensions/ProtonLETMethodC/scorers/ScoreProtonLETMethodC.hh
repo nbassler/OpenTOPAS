@@ -36,6 +36,7 @@
 #include "VScoreStepAverage.hh"
 
 class G4EmCalculator;
+class IonStoppingPowerRatio;
 
 class ScoreProtonLETMethodC : public VScoreStepAverage
 {
@@ -45,10 +46,15 @@ public:
 
 	virtual ~ScoreProtonLETMethodC();
 
+	void UserHookForBeginOfTrack(const G4Track* aTrack);
+
 protected:
 	G4double GetStepAverage(G4double preEnergy, G4double postEnergy, const G4ParticleDefinition* particle, const G4Material* material) const;
 
 private:
+	G4double GetStoppingPower(G4double energy, const G4ParticleDefinition* particle, const G4Material* material) const;
+
 	G4EmCalculator* fEmCalculator;
+	IonStoppingPowerRatio* fIonRatio;   // only with IncludeIons
 };
 #endif

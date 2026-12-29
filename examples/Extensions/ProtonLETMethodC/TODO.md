@@ -13,16 +13,16 @@ For what has been fixed since the first draft, see [README.md](README.md).
 
 ## Scope
 
-- `ProtonLETMethodC` scores protons only. `Qeff` can also score other ions (`IncludeIons`).
 - The LET is the LET in the material of the voxel. There is no option for LET in water.
 
 ## Not tested
 
 - Patient CT and spread-out Bragg peaks.
-- EM physics lists other than `g4em-standard_opt3`.
+- EM physics lists other than `g4em-standard_opt3`. Only checked: the LET of a carbon beam in water with `IncludeIons` is also right with `g4em-standard_opt0`, `g4em-standard_opt4` and `g4em-livermore`, but not with `g4em-standard_WVI`, see [README.md](README.md).
 - Stopping protons in other materials than water.
 - Nuclear interactions against another code: the comparisons with OpenShieldHIT are for electromagnetic physics only.
 - `Qeff` with ion beams, except for helium and carbon ions that stop completely in one bin without nuclear interactions.
+- `IncludeIons` against another code. All comparisons are with Geant4 itself.
 
 ## To do
 
