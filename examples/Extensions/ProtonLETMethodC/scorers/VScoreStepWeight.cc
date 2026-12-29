@@ -1,4 +1,4 @@
-// Extra Class for ProtonLETMethodC
+// Extra Class for ProtonLETMethodC and Qeff
 //
 // ********************************************************************
 // *                                                                  *
@@ -31,7 +31,7 @@
 // ********************************************************************
 //
 
-#include "VScoreProtonLETMethodC.hh"
+#include "VScoreStepWeight.hh"
 
 #include "TsParameterManager.hh"
 
@@ -41,9 +41,9 @@
 #include "G4SystemOfUnits.hh"
 #include "G4VProcess.hh"
 
-VScoreProtonLETMethodC::VScoreProtonLETMethodC(TsParameterManager* pM, TsMaterialManager* mM, TsGeometryManager* gM, TsScoringManager* scM, TsExtensionManager* eM,
-											   G4String scorerName, G4String quantity, G4String outFileName, G4bool isSubScorer)
-: TsVBinnedScorer(pM, mM, gM, scM, eM, scorerName, quantity, outFileName, isSubScorer), fDoseWeighted(true)
+VScoreStepWeight::VScoreStepWeight(TsParameterManager* pM, TsMaterialManager* mM, TsGeometryManager* gM, TsScoringManager* scM, TsExtensionManager* eM,
+								   G4String scorerName, G4String quantity, G4String outFileName, G4bool isSubScorer)
+: TsVBinnedScorer(pM, mM, gM, scM, eM, scorerName, quantity, outFileName, isSubScorer), fDoseWeighted(true), fIncludeIons(false)
 {
 	G4String weightType = "dose";
 	if (fPm->ParameterExists(GetFullParmName("WeightBy")))
@@ -59,16 +59,20 @@ VScoreProtonLETMethodC::VScoreProtonLETMethodC(TsParameterManager* pM, TsMateria
 		G4cerr << GetFullParmName("WeightBy") << " refers to an unknown weighting: " << weightType << G4endl;
 		fPm->AbortSession(1);
 	}
+
+	if (fPm->ParameterExists(GetFullParmName("IncludeIons")))
+		fIncludeIons = fPm->GetBooleanParameter(GetFullParmName("IncludeIons"));
 }
 
 
-VScoreProtonLETMethodC::~VScoreProtonLETMethodC()
+VScoreStepWeight::~VScoreStepWeight()
 {;}
 
 
-G4double VScoreProtonLETMethodC::GetStepWeight(const G4Step* aStep) const
+G4double VScoreStepWeight::GetStepWeight(const G4Step* aStep) const
 {
-	if (aStep->GetTrack()->GetParticleDefinition() != G4Proton::Definition())
+	const G4ParticleDefinition* particle = aStep->GetTrack()->GetParticleDefinition();
+	if (particle != G4Proton::Definition() && !(fIncludeIons && particle->GetAtomicNumber() > 0))
 		return 0.;
 
 	if (aStep->GetStepLength() <= 0.)
@@ -88,7 +92,7 @@ G4double VScoreProtonLETMethodC::GetStepWeight(const G4Step* aStep) const
 	// Electronic energy loss: local deposit plus the kinetic energy of the delta electrons made in this step.
 	// Do not use aStep->GetSecondaryInCurrentStep(): in a parallel world, aStep is a copy of the real step, and
 	// that call would return all secondaries of the track so far. The track's own step is always the real one.
-	// Each delta electron has its own statistical weight, which differs from that of the proton if it was split.
+	// Each delta electron has its own statistical weight, which differs from that of its parent if it was split.
 	G4double energyLoss = trackWeight * aStep->GetTotalEnergyDeposit();
 	for (const G4Track* secondary : *aStep->GetTrack()->GetStep()->GetSecondaryInCurrentStep())
 		if (secondary->GetParticleDefinition() == G4Electron::Definition())

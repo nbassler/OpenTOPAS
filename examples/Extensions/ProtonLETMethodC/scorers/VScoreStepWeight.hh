@@ -30,19 +30,19 @@
 // ********************************************************************
 //
 
-#ifndef VScoreProtonLETMethodC_hh
-#define VScoreProtonLETMethodC_hh
+#ifndef VScoreStepWeight_hh
+#define VScoreStepWeight_hh
 
 #include "TsVBinnedScorer.hh"
 
-// Common base of the numerator and the denominator, so that both always use the same steps and the same weights.
-class VScoreProtonLETMethodC : public TsVBinnedScorer
+// Common base of all numerators and of the denominator, so that they always use the same steps and the same weights.
+class VScoreStepWeight : public TsVBinnedScorer
 {
 public:
-	VScoreProtonLETMethodC(TsParameterManager* pM, TsMaterialManager* mM, TsGeometryManager* gM, TsScoringManager* scM, TsExtensionManager* eM,
-						   G4String scorerName, G4String quantity, G4String outFileName, G4bool isSubScorer);
+	VScoreStepWeight(TsParameterManager* pM, TsMaterialManager* mM, TsGeometryManager* gM, TsScoringManager* scM, TsExtensionManager* eM,
+					 G4String scorerName, G4String quantity, G4String outFileName, G4bool isSubScorer);
 
-	virtual ~VScoreProtonLETMethodC();
+	virtual ~VScoreStepWeight();
 
 protected:
 	// Electronic energy loss of the step in MeV (WeightBy = "dose") or step length in mm ("fluence"), times the
@@ -50,5 +50,6 @@ protected:
 	G4double GetStepWeight(const G4Step* aStep) const;
 
 	G4bool fDoseWeighted;
+	G4bool fIncludeIons;
 };
 #endif

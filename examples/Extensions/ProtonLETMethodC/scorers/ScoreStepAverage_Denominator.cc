@@ -1,4 +1,4 @@
-// Scorer for ProtonLETMethodC_Denominator
+// Scorer for StepAverage_Denominator
 //
 // ********************************************************************
 // *                                                                  *
@@ -30,23 +30,23 @@
 // *                                                                  *
 // ********************************************************************
 //
-// Sum of the weights. Used by ProtonLETMethodC, not meant to be used on its own.
+// Sum of the weights. Used by ProtonLETMethodC and Qeff, not meant to be used on its own.
 
-#include "ScoreProtonLETMethodC_Denominator.hh"
+#include "ScoreStepAverage_Denominator.hh"
 
-ScoreProtonLETMethodC_Denominator::ScoreProtonLETMethodC_Denominator(TsParameterManager* pM, TsMaterialManager* mM, TsGeometryManager* gM, TsScoringManager* scM, TsExtensionManager* eM,
-																	 G4String scorerName, G4String quantity, G4String outFileName, G4bool isSubScorer)
-: VScoreProtonLETMethodC(pM, mM, gM, scM, eM, scorerName, quantity, outFileName, isSubScorer)
+ScoreStepAverage_Denominator::ScoreStepAverage_Denominator(TsParameterManager* pM, TsMaterialManager* mM, TsGeometryManager* gM, TsScoringManager* scM, TsExtensionManager* eM,
+														   G4String scorerName, G4String quantity, G4String outFileName, G4bool isSubScorer)
+: VScoreStepWeight(pM, mM, gM, scM, eM, scorerName, quantity, outFileName, isSubScorer)
 {
 	SetUnit("");
 }
 
 
-ScoreProtonLETMethodC_Denominator::~ScoreProtonLETMethodC_Denominator()
+ScoreStepAverage_Denominator::~ScoreStepAverage_Denominator()
 {;}
 
 
-G4bool ScoreProtonLETMethodC_Denominator::ProcessHits(G4Step* aStep, G4TouchableHistory*)
+G4bool ScoreStepAverage_Denominator::ProcessHits(G4Step* aStep, G4TouchableHistory*)
 {
 	if (!fIsActive) {
 		fSkippedWhileInactive++;

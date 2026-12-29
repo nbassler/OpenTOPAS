@@ -30,18 +30,18 @@
 // ********************************************************************
 //
 
-#ifndef ScoreProtonLETMethodC_Denominator_hh
-#define ScoreProtonLETMethodC_Denominator_hh
+#ifndef ScoreStepAverage_Denominator_hh
+#define ScoreStepAverage_Denominator_hh
 
-#include "VScoreProtonLETMethodC.hh"
+#include "VScoreStepWeight.hh"
 
-class ScoreProtonLETMethodC_Denominator : public VScoreProtonLETMethodC
+class ScoreStepAverage_Denominator : public VScoreStepWeight
 {
 public:
-	ScoreProtonLETMethodC_Denominator(TsParameterManager* pM, TsMaterialManager* mM, TsGeometryManager* gM, TsScoringManager* scM, TsExtensionManager* eM,
-									  G4String scorerName, G4String quantity, G4String outFileName, G4bool isSubScorer);
+	ScoreStepAverage_Denominator(TsParameterManager* pM, TsMaterialManager* mM, TsGeometryManager* gM, TsScoringManager* scM, TsExtensionManager* eM,
+								 G4String scorerName, G4String quantity, G4String outFileName, G4bool isSubScorer);
 
-	virtual ~ScoreProtonLETMethodC_Denominator();
+	virtual ~ScoreStepAverage_Denominator();
 
 	G4bool ProcessHits(G4Step*, G4TouchableHistory*);
 };

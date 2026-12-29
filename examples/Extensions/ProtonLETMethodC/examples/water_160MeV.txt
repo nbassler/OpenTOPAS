@@ -1,4 +1,4 @@
-# DLET and TLET with method C. 160 MeV proton pencil beam in water, 1 mm depth bins, all protons.
+# Dose-averaged and fluence-averaged LET and Qeff. 160 MeV proton pencil beam in water, 1 mm depth bins, all protons.
 
 s:Ge/World/Material = "Vacuum"
 d:Ge/World/HLX      = 30. cm
@@ -41,6 +41,20 @@ s:Sc/TLET/WeightBy   = "fluence"
 s:Sc/TLET/OutputType = "csv"
 s:Sc/TLET/OutputFile = "TLET"
 s:Sc/TLET/IfOutputFileAlreadyExists = "Overwrite"
+
+s:Sc/DQeff/Quantity   = "Qeff"
+s:Sc/DQeff/Component  = "Phantom"
+s:Sc/DQeff/WeightBy   = "dose"
+s:Sc/DQeff/OutputType = "csv"
+s:Sc/DQeff/OutputFile = "DQeff"
+s:Sc/DQeff/IfOutputFileAlreadyExists = "Overwrite"
+
+s:Sc/TQeff/Quantity   = "Qeff"
+s:Sc/TQeff/Component  = "Phantom"
+s:Sc/TQeff/WeightBy   = "fluence"
+s:Sc/TQeff/OutputType = "csv"
+s:Sc/TQeff/OutputFile = "TQeff"
+s:Sc/TQeff/IfOutputFileAlreadyExists = "Overwrite"
 
 i:Ts/NumberOfThreads = 0
 b:Ts/PauseBeforeQuit = "False"
