@@ -1,6 +1,8 @@
 //
 // ********************************************************************
 // *                                                                  *
+// * Copyright 2026 Niels Bassler                                     *
+// * Parts from OpenTOPAS:                                            *
 // * Copyright 2026 The TOPAS Collaboration                           *
 // * Copyright 2022 The TOPAS Collaboration                           *
 // *                                                                  *
@@ -46,11 +48,19 @@ public:
 
 	G4bool ProcessHits(G4Step*, G4TouchableHistory*);
 	G4int CombineSubScorers();
+	void UpdateForNewRun(G4bool rebuiltSomeComponents);
+
+protected:
+	void Clear();
 
 private:
 	G4double GetStepLET(G4double preEnergy, G4double postEnergy, const G4Material* material) const;
 
 	G4EmCalculator* fEmCalculator;
 	G4bool fIntegrateOverStep;
+
+	// Only with OutputAfterRunShouldAccumulate: the numerator while fFirstMomentMap holds the LET, see CombineSubScorers()
+	G4bool fKeepNumerator;
+	std::vector<G4double> fNumerator;
 };
 #endif

@@ -1,5 +1,8 @@
 MIT License
 
+Copyright 2026 Niels Bassler
+
+Parts are taken from the ProtonLET scorer of OpenTOPAS:
 Copyright 2026 The TOPAS Collaboration
 Copyright 2022 The TOPAS Collaboration
 

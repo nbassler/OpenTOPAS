@@ -2,6 +2,8 @@
 //
 // ********************************************************************
 // *                                                                  *
+// * Copyright 2026 Niels Bassler                                     *
+// * Parts from OpenTOPAS:                                            *
 // * Copyright 2026 The TOPAS Collaboration                           *
 // * Copyright 2022 The TOPAS Collaboration                           *
 // *                                                                  *
@@ -77,16 +79,20 @@ G4double VScoreProtonLETMethodC::GetStepWeight(const G4Step* aStep) const
 	if (process && process->GetProcessType() == fHadronic)
 		return 0.;
 
+	// Statistical weight, not 1 with variance reduction or a weighted phase space
+	G4double trackWeight = aStep->GetPreStepPoint()->GetWeight();
+
 	if (!fDoseWeighted)
-		return aStep->GetStepLength()/mm;
+		return trackWeight * aStep->GetStepLength()/mm;
 
 	// Electronic energy loss: local deposit plus the kinetic energy of the delta electrons made in this step.
 	// Do not use aStep->GetSecondaryInCurrentStep(): in a parallel world, aStep is a copy of the real step, and
 	// that call would return all secondaries of the track so far. The track's own step is always the real one.
-	G4double energyLoss = aStep->GetTotalEnergyDeposit();
+	// Each delta electron has its own statistical weight, which differs from that of the proton if it was split.
+	G4double energyLoss = trackWeight * aStep->GetTotalEnergyDeposit();
 	for (const G4Track* secondary : *aStep->GetTrack()->GetStep()->GetSecondaryInCurrentStep())
 		if (secondary->GetParticleDefinition() == G4Electron::Definition())
-			energyLoss += secondary->GetKineticEnergy();
+			energyLoss += secondary->GetWeight() * secondary->GetKineticEnergy();
 
 	return energyLoss/MeV;
 }

@@ -2,6 +2,8 @@
 //
 // ********************************************************************
 // *                                                                  *
+// * Copyright 2026 Niels Bassler                                     *
+// * Parts from OpenTOPAS:                                            *
 // * Copyright 2026 The TOPAS Collaboration                           *
 // * Copyright 2022 The TOPAS Collaboration                           *
 // *                                                                  *

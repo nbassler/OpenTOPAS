@@ -1,6 +1,8 @@
 //
 // ********************************************************************
 // *                                                                  *
+// * Copyright 2026 Niels Bassler                                     *
+// * Parts from OpenTOPAS:                                            *
 // * Copyright 2026 The TOPAS Collaboration                           *
 // * Copyright 2022 The TOPAS Collaboration                           *
 // *                                                                  *
@@ -43,8 +45,8 @@ public:
 	virtual ~VScoreProtonLETMethodC();
 
 protected:
-	// Electronic energy loss of the step in MeV (WeightBy = "dose") or step length in mm ("fluence").
-	// Zero if the step is not to be scored.
+	// Electronic energy loss of the step in MeV (WeightBy = "dose") or step length in mm ("fluence"), times the
+	// statistical weight of the track. Zero if the step is not to be scored.
 	G4double GetStepWeight(const G4Step* aStep) const;
 
 	G4bool fDoseWeighted;

@@ -2,6 +2,8 @@
 //
 // ********************************************************************
 // *                                                                  *
+// * Copyright 2026 Niels Bassler                                     *
+// * Parts from OpenTOPAS:                                            *
 // * Copyright 2026 The TOPAS Collaboration                           *
 // * Copyright 2022 The TOPAS Collaboration                           *
 // *                                                                  *
@@ -51,7 +53,7 @@
 ScoreProtonLETMethodC::ScoreProtonLETMethodC(TsParameterManager* pM, TsMaterialManager* mM, TsGeometryManager* gM, TsScoringManager* scM, TsExtensionManager* eM,
 											 G4String scorerName, G4String quantity, G4String outFileName, G4bool isSubScorer)
 : VScoreProtonLETMethodC(pM, mM, gM, scM, eM, scorerName, quantity, outFileName, isSubScorer), fEmCalculator(new G4EmCalculator()),
-  fIntegrateOverStep(true)
+  fIntegrateOverStep(true), fKeepNumerator(false)
 {
 	SetUnit("MeV/mm/(g/cm3)");
 
@@ -66,6 +68,9 @@ ScoreProtonLETMethodC::ScoreProtonLETMethodC(TsParameterManager* pM, TsMaterialM
 
 	if (fPm->ParameterExists(GetFullParmName("IntegrateOverStep")))
 		fIntegrateOverStep = fPm->GetBooleanParameter(GetFullParmName("IntegrateOverStep"));
+
+	if (fPm->ParameterExists(GetFullParmName("OutputAfterRunShouldAccumulate")))
+		fKeepNumerator = fPm->GetBooleanParameter(GetFullParmName("OutputAfterRunShouldAccumulate"));
 
 	InstantiateSubScorer("ProtonLETMethodC_Denominator", outFileName, "Denominator");
 }
@@ -129,8 +134,13 @@ G4int ScoreProtonLETMethodC::CombineSubScorers()
 {
 	G4int counter = 0;
 
+	// The numerator is divided in place. Keep a copy if the next run is to be added to it.
+	if (fKeepNumerator)
+		fNumerator = fFirstMomentMap;
+
+	// All bins, not only the fNDivisions spatial ones: with EBins or TimeBins there are more
 	TsVBinnedScorer* denomScorer = dynamic_cast<TsVBinnedScorer*>(GetSubScorer("Denominator"));
-	for (G4int index = 0; index < fNDivisions; index++) {
+	for (std::size_t index = 0; index < fFirstMomentMap.size(); index++) {
 		if (denomScorer->fFirstMomentMap[index] == 0.) {
 			fFirstMomentMap[index] = 0;
 			counter++;
@@ -140,4 +150,23 @@ G4int ScoreProtonLETMethodC::CombineSubScorers()
 	}
 
 	return counter;
+}
+
+
+void ScoreProtonLETMethodC::UpdateForNewRun(G4bool rebuiltSomeComponents)
+{
+	// Put the numerator back, so that the next run is added to it and not to the LET
+	if (!fNumerator.empty()) {
+		fFirstMomentMap.swap(fNumerator);
+		fNumerator.clear();
+	}
+
+	VScoreProtonLETMethodC::UpdateForNewRun(rebuiltSomeComponents);
+}
+
+
+void ScoreProtonLETMethodC::Clear()
+{
+	fNumerator.clear();
+	VScoreProtonLETMethodC::Clear();
 }
